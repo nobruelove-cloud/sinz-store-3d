@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="id" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Sinz Store — Showcase 3D</title>
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23101822'/%3E%3Crect x='9' y='9' width='14' height='14' rx='3.5' fill='none' stroke='%23eef5fb' stroke-width='2.6'/%3E%3C/svg%3E"
+    />
+    <meta
+      name="description"
+      content="Halaman uji coba dan showcase 3D interaktif Sinz Store untuk empat model iPhone: 18 Pro, 17 Pro, 16e, dan 14 Plus. Bukan situs resmi Apple."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <script type="module" crossorigin src="./assets/index-Do46iQmC.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-nPXK9ZDu.css">
+  </head>
+  <body data-model="18">
+    <!-- Fixed 3D studio backdrop and WebGL canvas behind all text -->
+    <div id="backdrop" aria-hidden="true">
+      <div class="backdrop-radial"></div>
+      <div class="backdrop-floor"></div>
+    </div>
+
+    <div id="canvas-container" aria-label="Tampilan 3D interaktif perangkat" role="img">
+      <canvas id="scene-canvas"></canvas>
+    </div>
+
+    <!-- 3D-projected SVG leader lines and HTML labels for Exploded views -->
+    <div id="callout-layer" aria-hidden="true">
+      <svg id="callout-svg" class="callout-svg"></svg>
+      <div id="callout-labels" class="callout-labels"></div>
+    </div>
+
+    <!-- Top navigation header -->
+    <header class="site-header" id="site-header">
+      <a href="#hero" class="brand" id="brand-link" aria-label="Sinz Store, kembali ke atas">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span class="brand-name">Sinz Store</span>
+      </a>
+
+      <div class="header-right">
+        <span class="header-stage" id="header-stage">01 · Hero</span>
+        <button
+          type="button"
+          class="theme-toggle"
+          id="theme-toggle"
+          aria-label="Ganti mode terang atau gelap"
+          title="Ganti tema"
+        >
+          <svg class="icon-sun" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+          </svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Scroll progress rail (desktop right edge, subtle mobile hairline top) -->
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+
+    <aside class="chapter-rail" aria-label="Navigasi bab scroll">
+      <button type="button" class="chapter-dot active" data-target="#hero" aria-label="Hero"></button>
+      <button type="button" class="chapter-dot" data-target="#specs" aria-label="Spesifikasi"></button>
+      <button type="button" class="chapter-dot" data-target="#explode-phone" aria-label="Bongkar HP"></button>
+      <button type="button" class="chapter-dot" data-target="#explode-camera" aria-label="Bongkar Kamera"></button>
+      <button type="button" class="chapter-dot" data-target="#reassemble" aria-label="Rakit Kembali"></button>
+    </aside>
+
+    <!-- Smooth Loading Bar Overlay -->
+    <div id="loader-overlay" class="loader-overlay" role="status" aria-live="polite">
+      <div class="loader-card">
+        <div class="loader-meta">
+          <span id="loader-title">Memuat model 3D</span>
+          <span id="loader-percent" class="mono">0%</span>
+        </div>
+        <div class="loader-track">
+          <div class="loader-fill" id="loader-fill"></div>
+        </div>
+        <p id="loader-subtitle" class="loader-subtitle">Menyiapkan ruang studio…</p>
+      </div>
+    </div>
+
+    <!-- Subtle error toast if a model fails to load -->
+    <div id="model-error" class="model-error" role="alert" hidden>
+      <span id="model-error-text">Model gagal dimuat.</span>
+      <button type="button" id="model-retry-btn">Coba lagi</button>
+    </div>
+
+    <!-- WebGL unavailable fallback -->
+    <section id="webgl-fallback" class="webgl-fallback" hidden aria-label="Fallback tanpa WebGL">
+      <div class="fallback-card">
+        <p class="eyebrow">Mode Ringkas</p>
+        <h2 id="fallback-model-name">iPhone 18 Pro</h2>
+        <p class="fallback-message">
+          Perangkat atau browser ini tidak mendukung WebGL sehingga tampilan 3D interaktif tidak dapat dijalankan.
+          Ringkasan spesifikasi model tetap dapat dilihat di bawah.
+        </p>
+        <dl id="fallback-specs" class="spec-grid"></dl>
+        <div class="fallback-cameras">
+          <h3>Kamera</h3>
+          <dl id="fallback-cam-specs" class="cam-list"></dl>
+        </div>
+        <p class="disclaimer-line">Uji coba model 3D · Sinz Store bukan situs resmi Apple.</p>
+      </div>
+    </section>
+
+    <!-- Main scrollable editorial chapters -->
+    <main id="scroll-content">
+      <!-- 01. HERO -->
+      <section class="chapter chapter-hero" id="hero" data-stage="01 · Hero">
+        <div class="chapter-top">
+          <p class="eyebrow" id="hero-color-label">Biru Muda</p>
+          <h1 id="model-name" class="display-title">iPhone 18 Pro</h1>
+        </div>
+
+        <div class="chapter-bottom">
+          <p id="hero-tagline" class="hero-copy">
+            Eksplorasi 3D lapisan bodi dan modul kamera tiga lensa.
+          </p>
+          <div class="interaction-hints" aria-label="Petunjuk interaksi">
+            <span class="hint-item">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <path d="M5 12h14M8 9l-3 3 3 3M16 9l3 3-3 3"></path>
+              </svg>
+              Geser untuk memutar
+            </span>
+            <span class="hint-sep" aria-hidden="true">·</span>
+            <span class="hint-item">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <path d="M12 5v14M9 16l3 3 3-3"></path>
+              </svg>
+              Scroll untuk membongkar
+            </span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 02. SPESIFIKASI -->
+      <section class="chapter chapter-specs" id="specs" data-stage="02 · Spesifikasi">
+        <div class="chapter-top">
+          <p class="eyebrow mono">02 / Spesifikasi</p>
+          <h2 class="section-title">Tampak depan &amp; spesifikasi</h2>
+        </div>
+
+        <div class="chapter-bottom">
+          <div class="info-card">
+            <dl id="spec-list" class="spec-grid"></dl>
+          </div>
+        </div>
+      </section>
+
+      <!-- 03. BONGKAR HP -->
+      <section class="chapter chapter-explode" id="explode-phone" data-stage="03 · Bongkar HP">
+        <div class="chapter-top">
+          <p class="eyebrow mono">03 / Konstruksi</p>
+          <h2 class="section-title">Bongkar HP</h2>
+          <p class="section-lead">
+            Pemisahan layar, kaca depan, rangka, dan kaca belakang di sumbu Z.
+          </p>
+        </div>
+
+        <div class="chapter-bottom">
+          <div class="info-card info-card-compact">
+            <ul class="layer-legend">
+              <li>
+                <span class="legend-key">Layar</span>
+                <span class="legend-val">Screen / Front_Screen</span>
+              </li>
+              <li>
+                <span class="legend-key">Kaca depan</span>
+                <span class="legend-val">Front_*</span>
+              </li>
+              <li>
+                <span class="legend-key">Rangka</span>
+                <span class="legend-val">Side_*</span>
+              </li>
+              <li class="legend-illustration">
+                <span class="legend-key">Dalam <em class="tag-ilustrasi">ilustrasi</em></span>
+                <span class="legend-val">Baterai &amp; papan mesin (model hanya luar)</span>
+              </li>
+              <li>
+                <span class="legend-key">Kaca belakang</span>
+                <span class="legend-val">Back_Panel</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- 04. BONGKAR KAMERA -->
+      <section class="chapter chapter-camera" id="explode-camera" data-stage="04 · Bongkar Kamera">
+        <div class="chapter-top">
+          <p class="eyebrow mono">04 / Optik</p>
+          <h2 class="section-title">Bongkar kamera</h2>
+          <p class="section-lead" id="camera-summary">
+            Tiga kamera belakang dan satu kamera depan
+          </p>
+        </div>
+
+        <div class="chapter-bottom">
+          <div class="info-card info-card-camera">
+            <dl id="camera-list" class="cam-list"></dl>
+            <div class="cam-stack-strip" aria-label="Urutan lapisan modul kamera">
+              <span class="mono">Glass</span>
+              <span class="stack-arrow" aria-hidden="true">→</span>
+              <span class="mono">Edge</span>
+              <span class="stack-arrow" aria-hidden="true">→</span>
+              <span class="mono">Outer</span>
+              <span class="stack-arrow" aria-hidden="true">→</span>
+              <span class="mono">Lens</span>
+              <span class="stack-arrow" aria-hidden="true">→</span>
+              <span class="mono">Aperture</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 05. RAKIT KEMBALI -->
+      <section class="chapter chapter-reassemble" id="reassemble" data-stage="05 · Rakit Kembali">
+        <div class="chapter-top">
+          <p class="eyebrow mono">05 / Selesai</p>
+          <h2 class="section-title">Rakit kembali</h2>
+          <p class="section-lead">
+            Seluruh komponen kembali menyatu ke posisi awal. Pilih model lain di bawah untuk membandingkan bentuk dan spesifikasi.
+          </p>
+        </div>
+
+        <div class="chapter-bottom">
+          <div class="info-card info-card-finish">
+            <div class="finish-actions">
+              <button type="button" class="btn-primary" id="btn-back-top">Kembali ke atas</button>
+              <button type="button" class="btn-secondary" id="btn-reset-rotation">Reset sudut</button>
+            </div>
+            <p class="disclaimer-line">
+              Halaman uji coba model 3D. Komponen dalam (baterai &amp; papan mesin) bersifat <strong>ilustrasi</strong>.
+              <strong>Sinz Store bukan situs resmi Apple.</strong>
+            </p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Fixed Bottom Model Switcher Dock -->
+    <nav class="model-dock" id="model-nav" aria-label="Pilih model iPhone"></nav>
+
+  </body>
+</html>
